@@ -1,0 +1,18 @@
+{
+  "preset": "organic",
+  "count": 65,
+  "density": 0.78,
+  "softness": 0.72,
+  "variation": 0.46,
+  "weight": 0.95,
+  "opacity": 0.5,
+  "distribution": 0.88,
+  "sideEntries": 0.34,
+  "seed": 48217,
+  "lanes": {
+    "left": 0.068,
+    "center": 0.545,
+    "right": 0.875
+  },
+  "label": "A behavioral simulation informed by the recorded hour. Arrivals, pauses, and the front driveway follow the footage. The measured tracks are kept separately and are not drawn on the poster."
+}

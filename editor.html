@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IN PASSING</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <p class="kicker">One hour at the pumps</p>
+      <h1>In Passing</h1>
+    </div>
+    <nav class="modes" aria-label="Studio">
+      <button type="button" data-mode="observe">Observe</button>
+      <button type="button" data-mode="correct">Correct</button>
+      <button type="button" data-mode="compose">Compose</button>
+    </nav>
+    <div class="header-actions">
+      <a href="/" style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;color:inherit;">Exhibition</a>
+      <span id="saveState">Saved</span>
+      <button type="button" class="solid" id="saveBtn">Save</button>
+    </div>
+  </header>
+  <div id="progress" class="progress" hidden>
+    <div class="progress-track"><div id="progressFill"></div></div>
+    <p id="progressText">Reading the footage</p>
+    <button type="button" id="cancelBtn">Stop</button>
+  </div>
+  <main>
+    <section class="stage-wrap">
+      <div class="stage-toolbar">
+        <div class="views" aria-label="View">
+          <button type="button" data-view="footage">Footage</button>
+          <button type="button" data-view="tracking">Tracking</button>
+          <button type="button" data-view="artwork">Artwork</button>
+        </div>
+        <div class="segment" aria-label="Perspective">
+          <button type="button" data-space="camera">Camera</button>
+          <button type="button" data-space="plan">Overhead</button>
+        </div>
+        <button type="button" class="text-btn" id="backToPosters" hidden>Posters</button>
+      </div>
+      <div class="stage">
+        <div class="media" id="media">
+          <video id="video" playsinline preload="auto"></video>
+          <canvas id="canvas"></canvas>
+        </div>
+        <div class="compose-stage" id="composeStage" hidden>
+          <div class="poster-sheet" id="posterSheet"></div>
+        </div>
+      </div>
+      <div class="transport" id="transport">
+        <button type="button" id="playBtn">Play</button>
+        <button type="button" id="prevBtn" title="Previous frame">Frame back</button>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+        <button type="button" id="nextBtn" title="Next frame">Frame forward</button>
+        <span id="timeReadout">00:00</span>
+      </div>
+    </section>
+    <aside id="panel">
+      <section data-panel="observe">
+        <h2>Observe</h2>
+        <p class="lede">The time-lapse loads on its own. Draw the ground you want to keep, then read the vehicles inside it.</p>
+        <div class="block">
+          <h3>Boundary</h3>
+          <p class="note">Traffic outside this shape is ignored. Drag a corner to move it. Place corners to add one. Right-click a corner to remove it.</p>
+          <div class="segment">
+            <button type="button" data-tool="move">Move corners</button>
+            <button type="button" data-tool="place">Place corners</button>
+          </div>
+        </div>
+        <div class="block">
+          <h3>The hour</h3>
+          <label class="field">Real time in this file, in minutes
+            <input id="realMinutes" type="number" min="1" step="1" value="60">
+          </label>
+          <p class="note" id="scaleNote"></p>
+          <label class="field">Detector confidence <output id="confOut">0.25</output>
+            <input id="conf" type="range" min="0.1" max="0.6" step="0.01" value="0.25">
+          </label>
+          <div class="stack">
+            <button type="button" class="oxide solid" id="analyzeBtn">Read the hour</button>
+          </div>
+          <p class="note" id="stabNote"></p>
+          <p class="note" id="countNote"></p>
+        </div>
+        <div class="block">
+          <h3>Source</h3>
+          <div class="stack">
+            <button type="button" id="uploadBtn">Upload another video</button>
+            <button type="button" id="originalBtn">Use the original hour</button>
+          </div>
+          <input id="uploadInput" class="hidden-tool" type="file" accept="video/*,.mov,.mp4,.m4v,.webm">
+          <p class="note" id="sourceNote"></p>
+        </div>
+      </section>
+
+      <section data-panel="correct" hidden>
+        <h2>Correct</h2>
+        <p class="lede">Boxes are detections. Numbers are identities. A path is joined only where the same vehicle could be followed. Gaps stay broken.</p>
+        <div class="block">
+          <div class="segment">
+            <button type="button" data-tool="select">Select</button>
+            <button type="button" data-tool="trace">Trace</button>
+          </div>
+          <div class="stack" style="margin-top:10px">
+            <button type="button" id="newPathBtn">New path</button>
+            <button type="button" id="undoBtn">Undo</button>
+            <button type="button" id="redoBtn">Redo</button>
+          </div>
+        </div>
+        <div class="block" id="inspector">
+          <h3>Selected path</h3>
+          <p class="note" id="inspectNote">Select a path on the picture or in the list.</p>
+          <div id="inspectTools" hidden>
+            <label class="field">Class
+              <select id="classSelect">
+                <option value="car">Car</option>
+                <option value="truck">Truck</option>
+                <option value="motorcycle">Motorcycle</option>
+                <option value="bus">Bus</option>
+              </select>
+            </label>
+            <div class="stack">
+              <button type="button" id="mergeBtn">Merge</button>
+              <button type="button" id="splitBtn">Split at point</button>
+              <button type="button" id="breakBtn">Break before point</button>
+              <button type="button" id="deletePointBtn">Delete point</button>
+              <button type="button" id="deletePathBtn" class="warn">Delete path</button>
+              <button type="button" id="keepBtn">Keep this path</button>
+              <button type="button" id="hideBtn">Hide path</button>
+            </div>
+          </div>
+          <label class="field" id="traceClassWrap">While tracing, call it
+            <select id="traceClass">
+              <option value="car">Car</option>
+              <option value="truck">Truck</option>
+              <option value="motorcycle">Motorcycle</option>
+            </select>
+          </label>
+        </div>
+        <div class="block">
+          <h3>Paths</h3>
+          <label class="check"><input type="checkbox" id="showBrief"> Show fleeting detections</label>
+          <div class="track-list" id="trackList"></div>
+        </div>
+        <p class="keys">Space plays. Arrow keys step one frame. Shift plus an arrow jumps one second of footage. Delete removes the selected point. Command-Z undoes.</p>
+      </section>
+
+      <section data-panel="compose" hidden>
+        <h2>Compose</h2>
+        <p class="lede">Four quarters and the full hour. Lines are observed movement. Nothing is added to make a sheet look fuller.</p>
+        <div class="block" id="simPanel">
+          <h3>Exhibition routes</h3>
+          <p class="note">A behavioral simulation informed by the recorded hour. Arrivals, pauses, and the front driveway follow the footage. These paths are not the measured tracks, and the record itself is unchanged.</p>
+          <div class="stack">
+            <button type="button" data-sim-preset="minimal">Minimal</button>
+            <button type="button" data-sim-preset="organic">Organic</button>
+            <button type="button" data-sim-preset="dense">Dense</button>
+          </div>
+          <label class="field">Vehicles <output id="simCountOut">65</output>
+            <input id="simCount" type="range" min="8" max="120" step="1" value="65">
+          </label>
+          <label class="field">Traffic density <output id="simDensityOut">0.78</output>
+            <input id="simDensity" type="range" min="0" max="1" step="0.01" value="0.78">
+          </label>
+          <label class="field">Curve softness <output id="simSoftOut">0.72</output>
+            <input id="simSoft" type="range" min="0.2" max="1" step="0.01" value="0.72">
+          </label>
+          <label class="field">Route variation <output id="simVaryOut">0.46</output>
+            <input id="simVary" type="range" min="0" max="1" step="0.01" value="0.46">
+          </label>
+          <label class="field">Line thickness <output id="simWeightOut">0.95</output>
+            <input id="simWeight" type="range" min="0.5" max="1.8" step="0.01" value="0.95">
+          </label>
+          <label class="field">Line opacity <output id="simOpacityOut">0.50</output>
+            <input id="simOpacity" type="range" min="0.35" max="0.7" step="0.01" value="0.5">
+          </label>
+          <label class="field">Pump distribution <output id="simDistOut">0.88</output>
+            <input id="simDist" type="range" min="0" max="1" step="0.01" value="0.88">
+          </label>
+          <label class="field">Side entrances <output id="simSideOut">0.34</output>
+            <input id="simSide" type="range" min="0" max="1" step="0.01" value="0.34">
+          </label>
+          <label class="field">Left lane <output id="simLeftOut">0.07</output>
+            <input id="simLeft" type="range" min="0.05" max="0.2" step="0.005" value="0.068">
+          </label>
+          <label class="field">Center lane <output id="simCenterOut">0.55</output>
+            <input id="simCenter" type="range" min="0.48" max="0.62" step="0.005" value="0.545">
+          </label>
+          <label class="field">Right lane <output id="simRightOut">0.88</output>
+            <input id="simRight" type="range" min="0.78" max="0.93" step="0.005" value="0.875">
+          </label>
+          <label class="field">Seed
+            <input id="simSeed" type="number" min="1" step="1" value="48217">
+          </label>
+          <div class="stack">
+            <button type="button" class="solid" id="simRegenerate">Regenerate routes</button>
+          </div>
+        </div>
+        <div class="block">
+          <h3>Posters</h3>
+          <div class="stack" id="posterNav">
+            <button type="button" data-poster="sheet">All five</button>
+            <button type="button" data-poster="0">00–15</button>
+            <button type="button" data-poster="1">15–30</button>
+            <button type="button" data-poster="2">30–45</button>
+            <button type="button" data-poster="3">45–60</button>
+            <button type="button" data-poster="hour">The hour</button>
+          </div>
+          <div class="stack" style="margin-top:10px">
+            <button type="button" class="solid" id="exportOne">Export SVG</button>
+            <button type="button" class="solid" id="exportAll">Export all five</button>
+            <button type="button" id="exportJson">Download the record</button>
+          </div>
+        </div>
+        <div class="block">
+          <h3>Perspective</h3>
+          <div class="segment">
+            <button type="button" data-poster-space="camera">Camera</button>
+            <button type="button" data-poster-space="plan">Overhead</button>
+          </div>
+          <p class="note" id="calNote">Four corners of the driveway are already paired with the Shell plan. Drag a point on the footage and the matching point on the plan if a lane should move. The exhibition poster uses the same pairs.</p>
+          <div id="calList"></div>
+          <div class="stack">
+            <button type="button" id="addPairBtn">Add a pair</button>
+            <button type="button" id="clearCalBtn">Clear points</button>
+          </div>
+          <div class="stack" style="margin-top:10px">
+            <button type="button" id="refBtn">Upload a plan</button>
+            <button type="button" id="clearRefBtn">Remove plan</button>
+          </div>
+          <input id="refInput" class="hidden-tool" type="file" accept="image/*">
+          <label class="check"><input type="checkbox" id="showReference" checked> Show the plan underneath</label>
+        </div>
+        <div class="block">
+          <h3>Line</h3>
+          <label class="field">Smoothing <output id="smoothingOut">0</output>
+            <input id="smoothing" type="range" min="0" max="4" step="1" value="0">
+          </label>
+          <label class="field">Transparency <output id="opacityOut">0.62</output>
+            <input id="opacity" type="range" min="0.15" max="1" step="0.01" value="0.62">
+          </label>
+          <label class="field">Weight <output id="weightOut">1.35</output>
+            <input id="weight" type="range" min="0.4" max="4" step="0.05" value="1.35">
+          </label>
+          <label class="field">Color
+            <select id="colorMode">
+              <option value="ink">Ink</option>
+              <option value="time">By time of arrival</option>
+              <option value="vehicle">By vehicle</option>
+              <option value="class">By vehicle type</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="showStops" checked> Dots for stationary vehicles</label>
+          <label class="check"><input type="checkbox" id="showLongStops" checked> Larger dots for longer stops</label>
+          <label class="field">A stop counts after <input id="minDwell" type="number" min="5" step="5" value="20" style="width:72px"> seconds</label>
+          <label class="field">A long stop is at least <input id="longDwell" type="number" min="30" step="10" value="180" style="width:72px"> seconds</label>
+          <label class="check"><input type="checkbox" id="showArrows"> Direction arrows</label>
+          <label class="check"><input type="checkbox" id="showIds"> Identity numbers</label>
+          <label class="check"><input type="checkbox" id="showTimes"> Arrival and departure times</label>
+          <label class="check"><input type="checkbox" id="showUncertain" checked> Dashed lines for unseen stretches</label>
+          <label class="check"><input type="checkbox" id="speedWeight"> Weight follows observed speed</label>
+          <label class="check"><input type="checkbox" id="cropToPaths" checked> Frame the sheet on the movement</label>
+          <label class="check"><input type="checkbox" id="paper" checked> Paper background</label>
+          <label class="check"><input type="checkbox" id="cropMarks"> Crop marks</label>
+          <label class="check"><input type="checkbox" id="embedPlan"> Include the plan image in the SVG</label>
+        </div>
+        <div class="block">
+          <h3>Off the record</h3>
+          <p class="note">This shifts lines sideways so overlapping routes can be told apart. It leaves the observed ground position. Leave it off for the record itself.</p>
+          <label class="check"><input type="checkbox" id="interpretive"> Apply the offset</label>
+          <label class="field">Separation, in poster units <output id="separateOut">0</output>
+            <input id="separate" type="range" min="0" max="18" step="1" value="0">
+          </label>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/sim-panel.js"></script>
+</body>
+</html>
