@@ -11,6 +11,10 @@ import {
 } from "./model.js";
 import { buildPoster, drawCamera, drawPlan, posterFilename } from "./render.js";
 
+function sitePath(path) {
+  return new URL(String(path).replace(/^\//, ""), document.baseURI).href;
+}
+
 const $ = (id) => document.getElementById(id);
 const video = $("video");
 const canvas = $("canvas");
@@ -153,7 +157,7 @@ function redo() {
 async function save() {
   if (!project) return;
   setStatus("Saving");
-  const res = await fetch("/api/project", {
+  const res = await fetch(sitePath("api/project"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(project),
@@ -323,7 +327,7 @@ function renderCalList() {
 
 function referenceHref() {
   if (!project.style.showReference || posterSpace !== "plan" || !project.calibration.reference) return null;
-  return `/api/reference?v=${encodeURIComponent(project.calibration.reference)}`;
+  return sitePath(`api/reference?v=${encodeURIComponent(project.calibration.reference)}`);
 }
 
 function renderPosters() {
@@ -673,7 +677,16 @@ async function exportAll() {
 }
 
 function reloadVideo() {
-  video.src = `/api/video?v=${Date.now()}`;
+  const source = (project.video && project.video.source) || "timelapse.mov";
+  const file = source === "timelapse.mov" ? "timelapse.mov" : source.split("/").pop();
+  let triedFile = false;
+  video.onerror = () => {
+    if (triedFile) return;
+    triedFile = true;
+    video.src = sitePath(file);
+    video.load();
+  };
+  video.src = sitePath(`api/video?v=${Date.now()}`);
   video.load();
 }
 
@@ -683,11 +696,11 @@ function loadReference() {
     return;
   }
   planImage.onload = () => refresh();
-  planImage.src = `/api/reference?v=${Date.now()}`;
+  planImage.src = sitePath(`api/reference?v=${Date.now()}`);
 }
 
 async function poll() {
-  const res = await fetch("/api/progress");
+  const res = await fetch(sitePath("api/progress"));
   const progress = await res.json();
   const bar = $("progress");
   if (progress.running || (progress.fraction > 0 && progress.fraction < 1)) bar.hidden = false;
@@ -702,7 +715,7 @@ async function poll() {
   }
   clearTimeout(pollTimer);
   if (progress.fraction >= 1 && !progress.error) {
-    const fresh = await fetch("/api/project");
+    const fresh = await fetch(sitePath("api/project"));
     const style = project.style;
     const minutes = project.video.realDurationSec;
     hydrate(await fresh.json());
@@ -723,7 +736,7 @@ async function analyze() {
   await save();
   $("progress").hidden = false;
   $("progressText").textContent = "Opening the footage";
-  const res = await fetch("/api/analyze", {
+  const res = await fetch(sitePath("api/analyze"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -784,14 +797,14 @@ function bind() {
     video.currentTime = (Number($("scrub").value) / 1000) * video.duration;
   });
   $("analyzeBtn").addEventListener("click", analyze);
-  $("cancelBtn").addEventListener("click", () => fetch("/api/cancel", { method: "POST" }));
+  $("cancelBtn").addEventListener("click", () => fetch(sitePath("api/cancel"), { method: "POST" }));
   $("uploadBtn").addEventListener("click", () => $("uploadInput").click());
   $("uploadInput").addEventListener("change", async () => {
     const file = $("uploadInput").files[0];
     if (!file) return;
     const body = new FormData();
     body.append("file", file);
-    const res = await fetch("/api/upload", { method: "POST", body });
+    const res = await fetch(sitePath("api/upload"), { method: "POST", body });
     if (!res.ok) {
       setStatus("Not saved");
       return;
@@ -802,7 +815,7 @@ function bind() {
     refresh();
   });
   $("originalBtn").addEventListener("click", async () => {
-    const res = await fetch("/api/use-original", { method: "POST" });
+    const res = await fetch(sitePath("api/use-original"), { method: "POST" });
     hydrate(await res.json());
     applyStyleControls();
     reloadVideo();
@@ -968,7 +981,7 @@ function bind() {
     if (!file) return;
     const body = new FormData();
     body.append("file", file);
-    const res = await fetch("/api/reference", { method: "POST", body });
+    const res = await fetch(sitePath("api/reference"), { method: "POST", body });
     if (!res.ok) return;
     const data = await res.json();
     project.calibration.reference = data.name;
@@ -976,7 +989,7 @@ function bind() {
     markDirty();
   });
   $("clearRefBtn").addEventListener("click", async () => {
-    await fetch("/api/reference", { method: "DELETE" });
+    await fetch(sitePath("api/reference"), { method: "DELETE" });
     project.calibration.reference = null;
     planImage.removeAttribute("src");
     markDirty();
@@ -1057,7 +1070,8 @@ async function init() {
   const geometryError = selfTestGeometry();
   if (geometryError) console.error(geometryError);
   bind();
-  const res = await fetch("/api/project");
+  let res = await fetch(sitePath("api/project"));
+  if (!res.ok) res = await fetch(sitePath("data/project.json"));
   if (!res.ok) {
     $("countNote").textContent = "The studio server is not answering.";
     return;
@@ -1067,7 +1081,8 @@ async function init() {
   reloadVideo();
   loadReference();
   refresh();
-  const progress = await fetch("/api/progress");
+  const progress = await fetch(sitePath("api/progress"));
+  if (!progress.ok) return;
   const body = await progress.json();
   if (body.running) poll();
 }

@@ -188,6 +188,7 @@ def sketch():
 
 
 @app.get("/editor")
+@app.get("/editor.html")
 def editor():
     return send_file(ROOT / "editor.html")
 

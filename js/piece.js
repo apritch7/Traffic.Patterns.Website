@@ -10,6 +10,10 @@ import {
 import { DURATION, PUMPS, vehiclesAt } from "./trace.js";
 
 const STORE = "shell-posters-v1";
+
+function sitePath(path) {
+  return new URL(String(path).replace(/^\//, ""), document.baseURI).href;
+}
 const canvas = document.getElementById("stage");
 const playBtn = document.getElementById("playBtn");
 const replayBtn = document.getElementById("replayBtn");
@@ -332,7 +336,7 @@ canvas.addEventListener("pointerup", async () => {
   if (drag < 0) return;
   drag = -1;
   try {
-    await fetch("/api/calibration", {
+    await fetch(sitePath("api/calibration"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ camera, plan }),
@@ -400,7 +404,7 @@ document.querySelector(".quarters").addEventListener("click", (event) => {
 window.addEventListener("resize", paint);
 
 async function init() {
-  const calibration = await fetch("/api/calibration").then((response) => response.json()).catch(() => null);
+  const calibration = await fetch(sitePath("api/calibration")).then((response) => response.json()).catch(() => null);
   if (calibration && usablePairs(calibration.camera) && usablePairs(calibration.plan)) {
     camera = calibration.camera.slice(0, 4).map((p) => [p[0], p[1]]);
     plan = calibration.plan.slice(0, 4).map((p) => [p[0], p[1]]);

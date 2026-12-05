@@ -1,5 +1,9 @@
 import { DEFAULT_SIM, PRESETS } from "./simulate.js";
 
+function sitePath(path) {
+  return new URL(String(path).replace(/^\//, ""), document.baseURI).href;
+}
+
 const panel = document.getElementById("simPanel");
 if (panel) {
   const outputs = {
@@ -80,7 +84,7 @@ if (panel) {
   async function save() {
     const settings = read();
     localStorage.setItem("shell-simulation-v1", JSON.stringify(settings));
-    await fetch("/api/simulation", {
+    await fetch(sitePath("api/simulation"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(settings),
@@ -107,8 +111,12 @@ if (panel) {
     save();
   });
 
-  fetch("/api/simulation")
-    .then((response) => (response.ok ? response.json() : DEFAULT_SIM))
+  fetch(sitePath("api/simulation"))
+    .then((response) =>
+      response.ok
+        ? response.json()
+        : fetch(sitePath("data/simulation.json")).then((file) => (file.ok ? file.json() : DEFAULT_SIM))
+    )
     .then((settings) => fill(settings || DEFAULT_SIM))
     .catch(() => fill(DEFAULT_SIM));
 }
